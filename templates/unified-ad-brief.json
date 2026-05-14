@@ -1,0 +1,36 @@
+{
+  "brief_id": "producto-ejemplo-v1",
+  "producto": {
+    "nombre": "Nombre del Producto",
+    "descripcion": "1-2 frases",
+    "categoria": "salud | bienestar | finanzas | productividad",
+    "precio": "$XX.XX",
+    "garantia": "30 días",
+    "paises": ["CO", "MX", "AR"]
+  },
+  "personaje": {
+    "arquetipo_id": 1,
+    "nombre": "Maestro Kenji",
+    "rol": "Sensei japonés",
+    "edad": 67,
+    "rasgos_clave": "barba blanca, piel curtida, kimono índigo",
+    "tono_voz": "pausado, profundo, autoridad tranquila",
+    "entorno": "dojo tradicional con shoji y tatami"
+  },
+  "imagen": {
+    "bloques": ["E", "F"],
+    "formatos": ["native_ad_fb_post", "nota_iphone", "video_clip"],
+    "estilo": "ugly_native_autoridad"
+  },
+  "copy": {
+    "framework": "mohatnsr",
+    "etapa_prioritaria": "TOF",
+    "hooks_prioritarios": ["identificacion_personal", "revelacion_mecanismo"],
+    "idioma": "es-CO"
+  },
+  "output": {
+    "imagenes_por_variacion": 3,
+    "copies_por_formato": 2,
+    "variaciones_personaje": ["close_up", "medium", "contexto"]
+  }
+}
