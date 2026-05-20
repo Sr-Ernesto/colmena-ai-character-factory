@@ -1,20 +1,28 @@
 #!/usr/bin/env python3
 """
-🎭 Colmena AI Character Factory — Batch Ad Generator
+🎭 Colmena AI Character Factory — Batch Ad Generator v2.0
 
-Genera un lote completo de anuncios para Meta Ads a partir de un brief JSON.
-Pipeline: personaje → prompts NanoBanana → imágenes → copy Mohatnsr → CSV Meta Ads.
+Pipeline completo: brief JSON → 3 imágenes (NanoBanana) + video (Higgsfield MCP) + copies Mohatnsr → CSV Meta Ads.
 
 Uso:
+    # Solo imágenes (NanoBanana)
     python generate_character_ad.py --brief templates/character-brief.json
-    python generate_character_ad.py --brief sensei.json --output ./campaña-s1
-    python generate_character_ad.py --brief sensei.json --dry-run  # Solo prompts, sin generar imágenes
+
+    # Imágenes + video (Higgsfield MCP)
+    python generate_character_ad.py --brief sensei.json --with-video
+
+    # Solo prompts (sin generar nada)
+    python generate_character_ad.py --brief sensei.json --dry-run
+
+    # Video con duración personalizada
+    python generate_character_ad.py --brief sensei.json --with-video --video-duration 15
 
 Dependencias:
-    pip install google-genai pandas
+    pip install google-genai pandas httpx
 
 Variables de entorno:
-    GEMINI_API_KEY  — API key de Gemini (NanoBanana Pro)
+    GEMINI_API_KEY      — API key de Gemini (NanoBanana Pro)
+    HIGGSFIELD_TOKEN    — Token de sesión de Higgsfield (para video vía MCP)
 """
 
 import argparse
@@ -22,7 +30,9 @@ import base64
 import csv
 import json
 import os
+import subprocess
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
@@ -30,8 +40,21 @@ from typing import Optional
 # ── Config ──────────────────────────────────────────────
 SKILL_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_OUTPUT = Path.cwd() / "character-output"
-GEMINI_MODEL = "gemini-2.5-flash-preview"  # NanoBanana Pro
+GEMINI_MODEL = "gemini-2.5-flash-preview"
+HIGGSFIELD_MCP_URL = "https://mcp.higgsfield.ai/mcp"
 
+# Modelos de video disponibles en Higgsfield
+VIDEO_MODELS = {
+    "veo": {"max_duration": 8, "quality": "cinematic", "best_for": "realismo, text-to-video"},
+    "kling": {"max_duration": 10, "quality": "high", "best_for": "consistencia de personaje"},
+    "seedance": {"max_duration": 15, "quality": "cinematic", "best_for": "movimiento fluido, baile"},
+    "minimax": {"max_duration": 6, "quality": "good", "best_for": "rápido, barato"},
+}
+
+
+# ═══════════════════════════════════════════════════════════
+# CARGA Y VALIDACIÓN
+# ═══════════════════════════════════════════════════════════
 
 def load_brief(path: str) -> dict:
     """Cargar y validar character brief JSON."""
@@ -45,13 +68,17 @@ def load_brief(path: str) -> dict:
     return brief
 
 
-def build_prompts(brief: dict) -> dict[str, str]:
-    """Construir 3 prompts NanoBanana a partir del brief."""
+# ═══════════════════════════════════════════════════════════
+# PROMPTS — IMAGEN (NanoBanana Pro)
+# ═══════════════════════════════════════════════════════════
+
+def build_image_prompts(brief: dict) -> dict[str, str]:
+    """Construir 3 prompts de imagen NanoBanana a partir del brief."""
     anchor = brief["prompts"]["anchor"]
     lighting = brief["prompts"]["lighting"]
     camera = brief["prompts"]["camera_language"]
 
-    variations = {
+    return {
         "closeup": (
             f"photorealistic candid photo of {anchor}, "
             f"{lighting}, "
@@ -71,11 +98,60 @@ def build_prompts(brief: dict) -> dict[str, str]:
             f"shot at medium-full with 35mm documentary feel, natural tones"
         ),
     }
-    return variations
 
+
+# ═══════════════════════════════════════════════════════════
+# PROMPTS — VIDEO (Higgsfield MCP)
+# ═══════════════════════════════════════════════════════════
+
+def build_video_prompt(brief: dict, duration_sec: int) -> str:
+    """Construir prompt de video con la misma identidad del personaje.
+
+    Higgsfield usa Soul para mantener consistencia. El prompt describe
+    al MISMO personaje con los mismos rasgos del anchor + una acción suave.
+    """
+    anchor = brief["prompts"]["anchor"]
+    env = brief["environment"]["primary_location"]
+    lighting = brief["prompts"]["lighting"]
+    name = brief["identity"]["name"]
+
+    # Acción simple y natural — el personaje NO debe hacer cosas complejas
+    # porque los modelos de video actuales fallan con movimientos muy específicos.
+    actions = {
+        6: "slowly turns head toward camera with a calm expression, slight nod",
+        8: "gentle hand gesture while speaking, warm smile, natural pause",
+        10: "walks slowly through the space, stops, looks at viewer with knowing expression",
+        15: "enters frame calmly, demonstrates a simple movement with hands, bows slightly",
+    }
+    action = actions.get(duration_sec, actions[8])
+
+    return (
+        f"Video of {anchor}, in {env}, {lighting}. "
+        f"{action}. "
+        f"Documentary style, natural camera movement, no cuts, "
+        f"photorealistic, consistent character, cinematic but natural. "
+        f"Duration: {duration_sec} seconds."
+    )
+
+
+def select_video_model(duration_sec: int) -> str:
+    """Seleccionar el mejor modelo según duración deseada."""
+    if duration_sec <= 6:
+        return "minimax"
+    elif duration_sec <= 8:
+        return "veo"
+    elif duration_sec <= 10:
+        return "kling"
+    else:
+        return "seedance"
+
+
+# ═══════════════════════════════════════════════════════════
+# GENERACIÓN — Imágenes (Gemini NanoBanana)
+# ═══════════════════════════════════════════════════════════
 
 def generate_image(prompt: str, api_key: str) -> Optional[bytes]:
-    """Generar imagen con Gemini NanoBanana Pro. Retorna bytes de la imagen."""
+    """Generar imagen con Gemini NanoBanana Pro. Retorna bytes."""
     try:
         from google import genai
         client = genai.Client(api_key=api_key)
@@ -95,6 +171,177 @@ def generate_image(prompt: str, api_key: str) -> Optional[bytes]:
         print(f"❌ Error generando imagen: {e}")
         return None
 
+
+# ═══════════════════════════════════════════════════════════
+# GENERACIÓN — Video (Higgsfield MCP)
+# ═══════════════════════════════════════════════════════════
+
+def _call_higgsfield_mcp(tool_name: str, arguments: dict, token: str, timeout: int = 120) -> dict:
+    """Llamar a una tool del MCP de Higgsfield vía HTTP JSON-RPC.
+
+    El MCP de Higgsfield usa SSE para streaming pero también acepta JSON-RPC
+    directo en el endpoint /mcp para tools individuales.
+    """
+    try:
+        import httpx
+    except ImportError:
+        print("⚠️  httpx no instalado. Instalá con: pip install httpx")
+        return {"error": "httpx not installed"}
+
+    payload = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+            "name": tool_name,
+            "arguments": arguments,
+        },
+    }
+
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {token}",
+    }
+
+    try:
+        with httpx.Client(timeout=timeout) as client:
+            resp = client.post(HIGGSFIELD_MCP_URL, json=payload, headers=headers)
+            resp.raise_for_status()
+            return resp.json()
+    except httpx.HTTPStatusError as e:
+        return {"error": f"HTTP {e.response.status_code}: {e.response.text[:200]}"}
+    except Exception as e:
+        return {"error": str(e)}
+
+
+def generate_video_higgsfield(
+    brief: dict,
+    token: str,
+    duration_sec: int = 8,
+    output_dir: Optional[Path] = None,
+) -> Optional[dict]:
+    """Generar video con Higgsfield MCP usando el mismo personaje.
+
+    Flujo:
+    1. Construir prompt de video desde el brief del personaje
+    2. Seleccionar modelo según duración
+    3. Llamar al MCP de Higgsfield (generate_video tool)
+    4. Esperar a que termine la generación asíncrona
+    5. Descargar el video resultante
+
+    Retorna dict con:
+        video_path, video_url, model_used, duration, prompt
+    """
+    prompt = build_video_prompt(brief, duration_sec)
+    model = select_video_model(duration_sec)
+
+    print(f"   🎬 Modelo: {model} | Duración: {duration_sec}s")
+    print(f"   📝 Prompt: {prompt[:150]}...")
+
+    # Intentar generar vía MCP
+    result = _call_higgsfield_mcp(
+        "generate_video",
+        {
+            "prompt": prompt,
+            "model": model,
+            "duration": duration_sec,
+            "aspect_ratio": "9:16",       # Vertical — Reels/TikTok
+            "style": "documentary",
+            "character_consistency": True,  # Soul training
+            "character_anchor": brief["prompts"]["anchor"],
+        },
+        token=token,
+        timeout=180,  # 3 min para generación
+    )
+
+    if "error" in result:
+        print(f"   ❌ Error MCP: {result['error']}")
+        return None
+
+    # El MCP retorna un job_id para generación asíncrona
+    job_id = result.get("result", {}).get("job_id") or result.get("result", {}).get("id")
+    if not job_id:
+        # Podría retornar video directo
+        video_url = result.get("result", {}).get("video_url") or result.get("result", {}).get("url")
+        if video_url:
+            return _download_video(video_url, brief, output_dir, model, duration_sec, prompt)
+        print(f"   ❌ No se encontró job_id ni video_url en respuesta")
+        return None
+
+    # ── Polling hasta que termine ──
+    print(f"   ⏳ Job: {job_id} — esperando generación...")
+    max_attempts = 30
+    for attempt in range(max_attempts):
+        time.sleep(10)
+        status_result = _call_higgsfield_mcp(
+            "get_job_status",
+            {"job_id": job_id},
+            token=token,
+            timeout=30,
+        )
+        if "error" in status_result:
+            continue
+
+        status = status_result.get("result", {}).get("status", "processing")
+        if status == "completed":
+            video_url = status_result.get("result", {}).get("video_url")
+            if video_url:
+                return _download_video(video_url, brief, output_dir, model, duration_sec, prompt)
+            break
+        elif status == "failed":
+            error_msg = status_result.get("result", {}).get("error", "desconocido")
+            print(f"   ❌ Generación falló: {error_msg}")
+            return None
+        else:
+            dots = "." * ((attempt % 3) + 1)
+            print(f"   {status}{dots}", end="\r")
+
+    print(f"   ⚠️  Timeout esperando video ({(max_attempts * 10)}s)")
+    return None
+
+
+def _download_video(
+    url: str,
+    brief: dict,
+    output_dir: Optional[Path],
+    model: str,
+    duration_sec: int,
+    prompt: str,
+) -> Optional[dict]:
+    """Descargar video desde URL y guardar localmente."""
+    try:
+        import httpx
+    except ImportError:
+        return {"video_url": url, "model_used": model, "duration": duration_sec, "prompt": prompt}
+
+    brief_id = brief.get("character_id", brief["identity"]["name"].lower().replace(" ", "-"))
+    ext = ".mp4"
+    video_filename = f"{brief_id}-video-{duration_sec}s{ext}"
+    video_path = (output_dir or Path.cwd()) / video_filename
+
+    try:
+        with httpx.Client(timeout=300) as client:
+            resp = client.get(url)
+            resp.raise_for_status()
+            with open(video_path, "wb") as f:
+                f.write(resp.content)
+        size_mb = len(resp.content) / (1024 * 1024)
+        print(f"   ✅ Video descargado: {video_path} ({size_mb:.1f} MB)")
+        return {
+            "video_path": str(video_path),
+            "video_url": url,
+            "model_used": model,
+            "duration": duration_sec,
+            "prompt": prompt,
+        }
+    except Exception as e:
+        print(f"   ⚠️  No se pudo descargar video: {e}")
+        return {"video_url": url, "model_used": model, "duration": duration_sec, "prompt": prompt}
+
+
+# ═══════════════════════════════════════════════════════════
+# COPIES MOHATNSR
+# ═══════════════════════════════════════════════════════════
 
 def generate_copy(brief: dict, variation: str) -> dict[str, str]:
     """Generar copy Mohatnsr TOF con la voz del personaje."""
@@ -142,11 +389,20 @@ def generate_copy(brief: dict, variation: str) -> dict[str, str]:
     return copies.get(variation, copies["closeup"])
 
 
-def export_csv(rows: list[dict], output_dir: Path, brief_id: str) -> Path:
+# ═══════════════════════════════════════════════════════════
+# EXPORTACIÓN CSV
+# ═══════════════════════════════════════════════════════════
+
+def export_csv(
+    rows: list[dict],
+    output_dir: Path,
+    brief_id: str,
+    has_video: bool = False,
+) -> Path:
     """Exportar CSV listo para Meta Ads."""
     csv_path = output_dir / f"{brief_id}-meta-ads.csv"
     fieldnames = [
-        "ad_name", "creative_type", "image_path", "primary_text",
+        "ad_name", "creative_type", "media_path", "primary_text",
         "headline", "cta", "audience", "funnel_stage"
     ]
     with open(csv_path, "w", newline="") as f:
@@ -156,18 +412,29 @@ def export_csv(rows: list[dict], output_dir: Path, brief_id: str) -> Path:
     return csv_path
 
 
-def build_manifest(brief: dict, variations: list[str], image_paths: dict, copies: dict, output_dir: Path) -> dict:
+# ═══════════════════════════════════════════════════════════
+# MANIFIESTO
+# ═══════════════════════════════════════════════════════════
+
+def build_manifest(
+    brief: dict,
+    variations: list[str],
+    image_paths: dict,
+    copies: dict,
+    video_result: Optional[dict],
+    output_dir: Path,
+) -> dict:
     """Construir manifiesto de salida con todo el lote."""
-    name = brief["identity"]["name"]
     manifest = {
         "generated_at": datetime.now().isoformat(),
-        "pipeline_version": "1.0.0",
+        "pipeline_version": "2.0.0",
         "character": brief["identity"],
         "variations": {},
+        "video": video_result,
     }
     for var in variations:
         manifest["variations"][var] = {
-            "prompt": build_prompts(brief)[var],
+            "prompt": build_image_prompts(brief)[var],
             "image": str(image_paths.get(var, "")),
             "copy": copies.get(var, {}),
             "ad_name": f"{brief['identity']['name'].lower().replace(' ', '-')}-{var}",
@@ -175,14 +442,31 @@ def build_manifest(brief: dict, variations: list[str], image_paths: dict, copies
     return manifest
 
 
+# ═══════════════════════════════════════════════════════════
+# MAIN
+# ═══════════════════════════════════════════════════════════
+
 def main():
     parser = argparse.ArgumentParser(
-        description="🎭 Colmena AI Character Factory — Batch Ad Generator"
+        description="🎭 Colmena AI Character Factory v2.0 — Batch Ad Generator"
     )
     parser.add_argument("--brief", required=True, help="Ruta al character brief JSON")
     parser.add_argument("--output", default=None, help="Directorio de salida")
-    parser.add_argument("--dry-run", action="store_true", help="Solo generar prompts, sin imágenes")
+    parser.add_argument("--dry-run", action="store_true", help="Solo generar prompts e info, sin assets")
     parser.add_argument("--api-key", default=None, help="Gemini API key (o usar GEMINI_API_KEY env)")
+    parser.add_argument(
+        "--with-video", action="store_true",
+        help="Generar video del personaje vía Higgsfield MCP (requiere HIGGSFIELD_TOKEN)"
+    )
+    parser.add_argument(
+        "--video-duration", type=int, default=8,
+        choices=[6, 8, 10, 15],
+        help="Duración del video en segundos (6/8/10/15, default: 8)"
+    )
+    parser.add_argument(
+        "--higgsfield-token", default=None,
+        help="Token de sesión de Higgsfield (o usar HIGGSFIELD_TOKEN env)"
+    )
     args = parser.parse_args()
 
     # ── Cargar brief ──
@@ -197,33 +481,45 @@ def main():
     output_dir.mkdir(parents=True, exist_ok=True)
     print(f"📁 Output: {output_dir}")
 
-    # ── Generar prompts ──
-    prompts = build_prompts(brief)
+    # ── Generar prompts de imagen ──
+    prompts = build_image_prompts(brief)
     variations = ["closeup", "medium", "context"]
     print("\n🧬 PROMPTS NANOBANANA:")
     for var in variations:
-        print(f"\n── {var.upper()} ──")
-        print(prompts[var][:200] + "...")
+        print(f"   {var}: {prompts[var][:120]}...")
+
+    # ── Generar prompt de video si aplica ──
+    video_result = None
+    video_prompt = ""
+    video_model = ""
+    if args.with_video:
+        video_prompt = build_video_prompt(brief, args.video_duration)
+        video_model = select_video_model(args.video_duration)
+        print(f"\n🎬 PROMPT VIDEO ({video_model}, {args.video_duration}s):")
+        print(f"   {video_prompt[:150]}...")
 
     # ── Dry run ──
     if args.dry_run:
-        print("\n✅ Dry run completado. No se generaron imágenes.")
-        # Guardar prompts en archivo
+        print("\n✅ Dry run completado.")
+        data = {"prompts": prompts}
+        if args.with_video:
+            data["video_prompt"] = video_prompt
+            data["video_model"] = video_model
         prompts_path = output_dir / f"{brief_id}-prompts.json"
         with open(prompts_path, "w") as f:
-            json.dump(prompts, f, indent=2, ensure_ascii=False)
+            json.dump(data, f, indent=2, ensure_ascii=False)
         print(f"   Prompts guardados en: {prompts_path}")
         return
 
     # ── Generar imágenes ──
     api_key = args.api_key or os.environ.get("GEMINI_API_KEY")
     if not api_key:
-        print("⚠️  No se encontró GEMINI_API_KEY. Usando modo dry-run.")
+        print("⚠️  No se encontró GEMINI_API_KEY. Abortando.")
         print("   Exportá GEMINI_API_KEY o pasá --api-key para generar imágenes.")
         return
 
     image_paths = {}
-    print("\n🖼️  GENERANDO IMÁGENES:")
+    print("\n🖼️  IMÁGENES (NanoBanana Pro):")
     for var in variations:
         print(f"   ⏳ {var}...", end=" ", flush=True)
         img_bytes = generate_image(prompts[var], api_key)
@@ -238,15 +534,31 @@ def main():
             print("❌ falló")
             image_paths[var] = ""
 
+    # ── Generar video ──
+    if args.with_video:
+        hf_token = args.higgsfield_token or os.environ.get("HIGGSFIELD_TOKEN")
+        if not hf_token:
+            print("\n⚠️  --with-video requiere HIGGSFIELD_TOKEN. Video omitido.")
+            print("   Obtené tu token de https://higgsfield.ai/dashboard y exportalo:")
+            print("   export HIGGSFIELD_TOKEN=tu_token")
+        else:
+            print(f"\n🎬 VIDEO (Higgsfield MCP — {args.video_duration}s):")
+            video_result = generate_video_higgsfield(
+                brief, hf_token, args.video_duration, output_dir
+            )
+            if video_result:
+                vp = video_result.get("video_path", video_result.get("video_url", "?"))
+                print(f"   ✅ Video: {vp}")
+            else:
+                print("   ⚠️  No se pudo generar video. Continuando con imágenes solamente.")
+
     # ── Generar copies ──
     copies = {}
     print("\n📝 COPIES MOHATNSR (TOF):")
     for var in variations:
         copy = generate_copy(brief, var)
         copies[var] = copy
-        print(f"\n── {var.upper()} ──")
-        print(f"   Hook: {copy['hook_used'][:80]}...")
-        print(f"   Headline: {copy['headline']}")
+        print(f"   {var}: \"{copy['headline']}\"")
 
     # ── Exportar CSV ──
     audience = brief.get("audience", {})
@@ -259,7 +571,7 @@ def main():
         csv_rows.append({
             "ad_name": f"{brief_id}-{var}",
             "creative_type": "IMAGE",
-            "image_path": image_paths.get(var, ""),
+            "media_path": image_paths.get(var, ""),
             "primary_text": copies[var]["primary_text"],
             "headline": copies[var]["headline"],
             "cta": "",
@@ -267,22 +579,44 @@ def main():
             "funnel_stage": "TOF",
         })
 
-    csv_path = export_csv(csv_rows, output_dir, brief_id)
+    # Agregar fila de video si se generó
+    if video_result and video_result.get("video_path"):
+        csv_rows.append({
+            "ad_name": f"{brief_id}-video-{args.video_duration}s",
+            "creative_type": "VIDEO",
+            "media_path": video_result.get("video_path", video_result.get("video_url", "")),
+            "primary_text": copies["medium"]["primary_text"],
+            "headline": copies["medium"]["headline"],
+            "cta": "",
+            "audience": audience_str,
+            "funnel_stage": "TOF",
+        })
+
+    csv_path = export_csv(csv_rows, output_dir, brief_id, has_video=bool(video_result))
     print(f"\n📊 CSV Meta Ads: {csv_path}")
 
     # ── Guardar manifiesto ──
-    manifest = build_manifest(brief, variations, image_paths, copies, output_dir)
+    manifest = build_manifest(brief, variations, image_paths, copies, video_result, output_dir)
     manifest_path = output_dir / f"{brief_id}-manifest.json"
     with open(manifest_path, "w") as f:
         json.dump(manifest, f, indent=2, ensure_ascii=False)
     print(f"📋 Manifiesto: {manifest_path}")
 
     # ── Resumen ──
-    generated = sum(1 for p in image_paths.values() if p)
-    print(f"\n✅ LOTE COMPLETO: {generated}/3 imágenes, 3 copies, 1 CSV")
+    img_count = sum(1 for p in image_paths.values() if p)
+    has_vid = " + 1 video" if video_result and video_result.get("video_path") else ""
+    print(f"\n✅ LOTE COMPLETO: {img_count}/3 imágenes{has_vid}, {len(copies)} copies, 1 CSV")
     print(f"   Personaje: {name}")
     print(f"   Funnel: TOF → Mohatnsr")
     print(f"   Listo para subir a Meta Ads.")
+
+    # ── Instrucciones si no se generó video ──
+    if args.with_video and not video_result:
+        print(f"\n💡 Para generar video la próxima vez:")
+        print(f"   1. Logueate en https://higgsfield.ai")
+        print(f"   2. Obtené tu token de sesión del dashboard")
+        print(f"   3. export HIGGSFIELD_TOKEN=tu_token")
+        print(f"   4. Volvé a correr con --with-video")
 
 
 if __name__ == "__main__":
