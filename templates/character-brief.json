@@ -1,0 +1,146 @@
+{
+  "$schema": "https://colmena.osbrai.com/schemas/character-brief-v1.json",
+  "character_id": "sensei-kenji",
+  "meta": {
+    "version": "1.0.0",
+    "created": "2026-05-20",
+    "author": "rene",
+    "pipeline": "colmena-ai-character-factory"
+  },
+  "identity": {
+    "name": "Maestro Kenji",
+    "archetype": "sensei-japones",
+    "archetype_number": 1,
+    "niche": "salud-dolor",
+    "subniche": "dolor-articular",
+    "role": "Sensei japonés retirado, maestro de artes marciales tradicionales"
+  },
+  "appearance": {
+    "age": 67,
+    "ethnicity": "japanese",
+    "gender": "male",
+    "skin": {
+      "tone": "weathered-olive",
+      "texture": "deep wrinkles around eyes, age spots on bald head, visible veins on hands, natural sun damage"
+    },
+    "hair": {
+      "style": "bald",
+      "facial_hair": "long white beard, full, well-maintained"
+    },
+    "build": "lean, upright posture from decades of martial arts",
+    "distinctive_features": [
+      "deep crow's feet",
+      "age spots on scalp",
+      "calloused hands with subtle joint swelling",
+      "calm, knowing expression"
+    ]
+  },
+  "wardrobe": {
+    "primary": {
+      "item": "kimono",
+      "color": "indigo blue, slightly faded",
+      "material": "cotton with subtle texture",
+      "condition": "frayed edges at collar and sleeves",
+      "notes": "worn belt (black obi), traditional but not ceremonial"
+    },
+    "secondary": null,
+    "accessories": []
+  },
+  "environment": {
+    "primary_location": "traditional japanese dojo",
+    "elements": [
+      "polished wooden floor with visible scratches",
+      "shoji paper screen windows",
+      "tatami mats",
+      "wooden training weapons (bokken) leaning against wall",
+      "bamboo plant in ceramic pot in corner",
+      "traditional calligraphy scroll on wall"
+    ],
+    "lighting": {
+      "type": "morning_window",
+      "description": "soft morning light filtering through shoji screens",
+      "mood": "serene, warm, natural"
+    },
+    "time_of_day": "early morning",
+    "season": "late spring"
+  },
+  "personality": {
+    "traits": ["wise", "patient", "disciplined", "humble", "precise"],
+    "speech_style": "pausado, profundo, frases cortas con peso, a veces usa haikus o parábolas japonesas",
+    "pronouns": "usted (formal respetuoso)",
+    "catchphrases": [
+      "He tratado el dolor por 40 años...",
+      "La rodilla no miente.",
+      "¿Me explico?",
+      "El cuerpo habla. Pocos escuchan."
+    ],
+    "humor": "seco, sutil, a veces inesperado"
+  },
+  "voice": {
+    "tone": "deep, calm, authoritative but warm",
+    "pace": "slow, deliberate, pauses between key phrases",
+    "accent": "light japanese accent when speaking spanish",
+    "elevenlabs_voice_id": "Adam",
+    "style_excerpt": "Pausado, profundo, con autoridad tranquila. Como un abuelo que fue guerrero y ahora solo quiere enseñar."
+  },
+  "content_pillars": {
+    "pillar_1": {
+      "name": "Demostración de Movimiento",
+      "pct": 40,
+      "description": "Mostrar ejercicios suaves, posiciones correctas, movilidad real a los 67 años"
+    },
+    "pillar_2": {
+      "name": "Revelación del Mecanismo",
+      "pct": 35,
+      "description": "Explicar POR QUÉ duele la articulación, el concepto japonés de flujo de energía"
+    },
+    "pillar_3": {
+      "name": "Historia Personal",
+      "pct": 25,
+      "description": "Cómo pasó de luchador lesionado a maestro sin dolor, su filosofía del cuerpo"
+    }
+  },
+  "hooks": {
+    "primary": "He tratado el dolor de rodillas por 40 años sin una sola pastilla...",
+    "alternatives": [
+      "A los 67 me muevo mejor que a los 30. No es flexibilidad.",
+      "En Japón aprendí algo que los médicos occidentales ignoran...",
+      "Tu rodilla no está desgastada. Está gritando."
+    ]
+  },
+  "red_lines": [
+    "No hacer claims médicos explícitos",
+    "No prometer curas ni resultados garantizados",
+    "No fotos con instrumental médico o pastillas",
+    "No desacreditar directamente a médicos o fisioterapeutas",
+    "No apropiación cultural burda del japonés"
+  ],
+  "prompts": {
+    "anchor": "67-year-old japanese sensei with a long white beard and weathered skin, deep wrinkles around eyes, wearing a slightly faded indigo kimono with frayed edges",
+    "lighting": "soft morning light filtering through shoji paper screens",
+    "camera_language": "shot at eye level with 50mm lens feel, shallow depth of field, documentary portrait, natural tones",
+    "variation_closeup": "seated on a polished wooden dojo floor near shoji screens, hands resting on knees showing subtle joint swelling, traditional wooden training weapons softly blurred in background, tatami mat texture visible, natural age spots and sun damage on bald head, photorealistic candid photo, imperfect and human",
+    "variation_medium": "standing beside a wooden pillar in the dojo showing a gentle knee stretch pose, afternoon sunlight creating soft shadows across the dojo floor, natural expression of calm concentration, visible veins and age on hands, bamboo plant in ceramic pot in corner, photorealistic lifestyle photo",
+    "variation_context": "kneeling on a worn meditation cushion correcting a student's posture off-camera, dojo interior with sliding doors partially open to a moss garden, bokken and jo staff on wall rack, steam rising from a cast-iron teapot on a low table, documentary environmental photo with 35mm lens feel"
+  },
+  "ad_crossover": {
+    "image_blocks": ["E", "F"],
+    "copy_frameworks": ["mohatnsr"],
+    "funnel_stage": "TOF",
+    "formatos": ["fb_native_post", "video_clip", "nota_iphone"],
+    "cta_preference": "soft"
+  },
+  "audience": {
+    "age_range": "55-75",
+    "gender": "both",
+    "geo": ["CO", "MX", "AR", "PE", "CL"],
+    "interests": [
+      "dolor articular crónico",
+      "remedios naturales para artritis",
+      "medicina tradicional japonesa",
+      "ejercicio para adultos mayores",
+      "vida saludable después de los 60"
+    ],
+    "languages": ["es-CO", "es-MX", "es-AR"]
+  }
+}

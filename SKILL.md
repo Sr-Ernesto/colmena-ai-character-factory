@@ -96,11 +96,20 @@ MÓDULO 3: AD CROSSOVER
 - **SIEMPRE ubicación específica** — "dojo con piso de madera rayada" > "habitación"
 - **Luz natural > luz de estudio**
 
-### Consistencia sin LoRA:
-1. Repetí EXACTAMENTE los rasgos faciales en cada prompt
-2. Mismo "camera language" (50mm, eye-level, shallow DOF)
-3. Mismo tipo de luz en todas las variaciones
-4. Cambiá SOLO pose/acción/entorno, nunca los rasgos base
+### Consistencia sin LoRA (Técnica validada Mayo 2026):
+
+⚠️ **REGLA ABSOLUTA: Sin LoRA, sin Stable Diffusion. Full NanoBanana Pro.** Ernesto rechaza explícitamente LoRA/SD. Todo el pipeline usa exclusivamente Gemini NanoBanana Pro via API.
+
+1. **Definir 3-4 rasgos invariables** del personaje — repetirlos LITERALMENTE en cada prompt (ej: "67-year-old japanese sensei with long white beard and weathered skin, slightly faded indigo kimono")
+2. **Mismo "camera language"** en todos los prompts — misma lente, mismo ángulo, misma profundidad de campo
+3. **Mismo tipo de luz** — si empezaste con "soft morning light through shoji screens", seguí con eso
+4. **Cambiar SOLO pose/acción/entorno** — nunca los rasgos base
+5. **Generar 3 variaciones** por personaje: close-up, medium, contexto — validar consistencia visual antes de producir en batch
+
+**Técnica de Miraflow (probada):** El prompt describe una FOTOGRAFÍA, no un concepto. "Photorealistic candid photo" + ubicación específica + luz natural + imperfecciones. Evitar "cinematic", "ultra detailed", "studio lighting" — matan el realismo.
+
+### Pitfall: No validarar sin criticar
+Ernesto detesta que se le diga "¡excelente idea!" a todo. Si una idea tiene problemas, señalarlos ANTES de ejecutar. Dar opinión crítica primero, pedir confirmación después.
 
 ---
 
@@ -156,18 +165,26 @@ Cada personaje se define con:
 
 ## 📁 ESTRUCTURA
 
+### ✅ Existentes (6 archivos)
+
 | Archivo | Descripción |
 |---------|-------------|
 | `SKILL.md` | Skill principal con 3 módulos |
-| `references/20-archetypes-catalog.md` | Catálogo completo de 20 arquetipos |
-| `references/nanobanana-archetype-prompts.md` | 20 prompts copy-paste + fórmula |
-| `references/character-consistency-guide.md` | Guía de consistencia sin LoRA |
-| `references/content-pipeline-6-fases.md` | Pipeline ShortGenius adaptado |
+| `references/nanobanana-archetype-prompts.md` | 20 prompts copy-paste + fórmula Miraflow (216 líneas) |
 | `references/ad-crossover-matrix.md` | Matriz personaje↔producto↔imagen↔copy |
-| `templates/character-brief.json` | Ficha de personaje JSON |
+| `references/ai-video-generation-landscape-2026.md` | Landscape: Higgsfield, Veo, Seedance, Kling, open source |
 | `templates/unified-ad-brief.json` | Brief unificado (imagen+copy+personaje) |
-| `scripts/generate_character_ad.py` | Script batch de generación |
 | `README.md` | Documentación general |
+
+### 🔴 TODO — Pipeline incompleto (5 archivos faltantes)
+
+| Archivo | Descripción | Bloquea |
+|---------|-------------|:---:|
+| `references/20-archetypes-catalog.md` | Catálogo completo de 20 arquetipos (extraído de SKILL.md) | No |
+| `references/character-consistency-guide.md` | Guía de consistencia sin LoRA (extraído de nanobanana-prompts) | No |
+| `references/content-pipeline-6-fases.md` | Pipeline ShortGenius adaptado (estrategia→guion→activos→ensamblaje→programación) | No |
+| `templates/character-brief.json` | Ficha de personaje JSON | No |
+| `scripts/generate_character_ad.py` | Script batch: brief → 3 imágenes + copies + CSV | **Sí** — sin esto no hay pipeline automático |
 
 ---
 
