@@ -176,9 +176,10 @@ Cada personaje se define con:
 | `references/content-pipeline-6-fases.md` | Pipeline ShortGenius adaptado (estrategia→guion→activos→ensamblaje→programación→iteración) |
 | `references/ad-crossover-matrix.md` | Matriz personaje↔producto↔imagen↔copy |
 | `references/ai-video-generation-landscape-2026.md` | Landscape de generación AI 2026 — Higgsfield, Veo, Seedance, Kling |
+| `references/higgsfield-mcp-integration.md` | Integración Higgsfield MCP para video en el pipeline — endpoint, auth, planes, warnings |
 | `templates/character-brief.json` | Ficha JSON individual de personaje (140 campos) |
 | `templates/unified-ad-brief.json` | Brief unificado (imagen+copy+personaje) |
-| `scripts/generate_character_ad.py` | **Script batch**: brief → 3 prompts → 3 imágenes → 3 copies → CSV Meta Ads |
+| `scripts/generate_character_ad.py` | **Script batch v2.0**: brief → 3 prompts → 3 imágenes (NanoBanana) → video opcional (Higgsfield MCP) → 3 copies Mohatnsr → CSV Meta Ads |
 
 ---
 
