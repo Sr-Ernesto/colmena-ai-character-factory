@@ -163,28 +163,22 @@ Cada personaje se define con:
 
 ---
 
-## 📁 ESTRUCTURA
-
-### ✅ Existentes (6 archivos)
+## 📁 ESTRUCTURA (11 archivos — pipeline completo)
 
 | Archivo | Descripción |
 |---------|-------------|
-| `SKILL.md` | Skill principal con 3 módulos |
+| `SKILL.md` | Skill principal con 3 módulos, 20 arquetipos, fórmula, uso |
+| `README.md` | Documentación general e instalación |
+| `install.sh` | Script de instalación en ~/.hermes/skills/colmena/ |
+| `references/20-archetypes-catalog.md` | Catálogo expandido — ficha completa de los 20 personajes |
 | `references/nanobanana-archetype-prompts.md` | 20 prompts copy-paste + fórmula Miraflow (216 líneas) |
+| `references/character-consistency-guide.md` | Sistema de consistencia sin LoRA — anchor, camera language, checklist |
+| `references/content-pipeline-6-fases.md` | Pipeline ShortGenius adaptado (estrategia→guion→activos→ensamblaje→programación→iteración) |
 | `references/ad-crossover-matrix.md` | Matriz personaje↔producto↔imagen↔copy |
-| `references/ai-video-generation-landscape-2026.md` | Landscape: Higgsfield, Veo, Seedance, Kling, open source |
+| `references/ai-video-generation-landscape-2026.md` | Landscape de generación AI 2026 — Higgsfield, Veo, Seedance, Kling |
+| `templates/character-brief.json` | Ficha JSON individual de personaje (140 campos) |
 | `templates/unified-ad-brief.json` | Brief unificado (imagen+copy+personaje) |
-| `README.md` | Documentación general |
-
-### 🔴 TODO — Pipeline incompleto (5 archivos faltantes)
-
-| Archivo | Descripción | Bloquea |
-|---------|-------------|:---:|
-| `references/20-archetypes-catalog.md` | Catálogo completo de 20 arquetipos (extraído de SKILL.md) | No |
-| `references/character-consistency-guide.md` | Guía de consistencia sin LoRA (extraído de nanobanana-prompts) | No |
-| `references/content-pipeline-6-fases.md` | Pipeline ShortGenius adaptado (estrategia→guion→activos→ensamblaje→programación) | No |
-| `templates/character-brief.json` | Ficha de personaje JSON | No |
-| `scripts/generate_character_ad.py` | Script batch: brief → 3 imágenes + copies + CSV | **Sí** — sin esto no hay pipeline automático |
+| `scripts/generate_character_ad.py` | **Script batch**: brief → 3 prompts → 3 imágenes → 3 copies → CSV Meta Ads |
 
 ---
 
